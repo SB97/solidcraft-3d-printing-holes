@@ -1,6 +1,6 @@
 # 3D Printing Holes – SolidCraft plugin
 
-Holes that print well. First feature: **Teardrop**.
+Holes that print well: **Teardrop** for horizontal holes, **Sacrificial Bridges** for holes above a counterbore or nut trap printed upside down.
 
 ![Default teardrop with a tip 2.5 % of the diameter above the circle (left) and a classic 45° teardrop (right); the arrow is the print direction](docs/teardrop.png)
 
@@ -73,6 +73,54 @@ If the part is printed in a different orientation than it is modelled, set Tip d
 Constraints that were attached to the circle (e.g. tangent to something) are lost; the plugin reports them as a warning.
 It is best to convert the circle before extruding.
 
+## Sacrificial Bridges
+
+![Bridge steps above a counterbore, seen from below: a slot across the recess, a square, an octagon, then the hole (steps exaggerated to 0.8 mm)](docs/bridges.png)
+
+A counterbore or nut trap that opens towards the print bed has a ceiling: the floor of the recess.
+The small hole starts in that ceiling, so its first round perimeter would be printed over thin air.
+Sacrificial bridges add a few thin steps above the floor so that every layer only bridges in straight lines:
+
+1. **Slot** (one step deep): as wide as the hole, across the whole recess. The material on both sides bridges the recess.
+2. **Square** (two steps deep): the hole's diameter on each side, turned 90° to the slot. Its sides bridge across the slot.
+3. **Octagon** (three steps deep, optional): for large holes, so the hole starts on an octagon instead of a square.
+
+### Usage
+
+1. Model the recess and drill the hole through its floor (for example `solid.hole` with type counterbore, drilled from below, or a hexagon cut for a nut).
+2. Select the **flat floor of the recess** (hold Shift for several).
+3. Open **Plugins › 3D Printing Holes › Sacrificial Bridges…** (or **Model › Plugins › Sacrificial Bridges** in the ribbon) and press **Run**.
+
+For each floor the plugin adds sketches `Bridges <n> slot`, `Bridges <n> square` (and `Bridges <n> octagon`) on the floor face
+and one cut per sketch. The sketches hang on the floor's projected edges, so the bridges follow the hole and the recess when their
+parameters change; the depths keep the expression from **Height of each step**.
+The recess may have any outline (circle, hexagon, slot); the hole must be round. The plugin refuses a floor without a hole
+and a recess too small for the square (its corners would cut into the wall).
+
+With **nothing selected in an empty design**, the plugin builds an example: a 20 × 20 × 10 block with a counterbore drilled from below
+(hole Ø `bridge_hole_d` = 3.4 mm, counterbore Ø `bridge_cb_d` = 6.5 mm, 3.3 mm deep; the design's own values if it has those parameters).
+
+SolidCraft's own `solid.hole` has a `bridge` option for counterbores it drills itself (two steps, the slot along X).
+The plugin works on any existing recess and adds the slot direction and the third step.
+
+### Form fields
+
+| Field | Default | Meaning |
+|---|---|---|
+| **Height of each step** (`bridge_height`) | `0.4 mm` | Thickness of each step: a whole number of print layers (e.g. 2 × 0.2 mm). A length or an expression, e.g. `2 * layer_h` |
+| **Slot direction (deg)** (`slot_angle`) | `0` | Direction of the slot in degrees from world X, projected into the floor (world Y on a floor facing X) |
+| **Third step (octagon)** (`third_step`) | off | Adds the octagon step for large holes |
+
+Script/CLI only: `faces`, a list of points on floor faces (`[x, y, z]` or `{point, body, index}`), instead of the selection.
+
+### Formulas
+
+With hole radius r, step height h and the recess area A:
+
+- Step 1 removes (S − πr²)·h, where S is the area of the strip of width 2r inside the recess (a circle of radius R: S = 2·(r·√(R² − r²) + R²·asin(r/R))).
+- Step 2 removes (4r² − πr²)·h, step 3 (8·r²·tan 22.5° − πr²)·h.
+- The square needs the recess wall at least r·√2 from the hole's centre.
+
 ## Install
 
 Download `solidcraft-3d-printing-holes.zip` from the [latest release](../../releases/latest), or build it yourself (see below).
@@ -109,16 +157,19 @@ Pushing a tag `v*` (e.g. `v0.1.0`) builds the zip on GitHub Actions and attaches
 
 | File | Content |
 |---|---|
-| [src/geometry.rs](src/geometry.rs) | pure teardrop geometry, projection of "up" |
-| [src/teardrop.rs](src/teardrop.rs) | inputs, reading the circle, creating geometry and constraints via app commands |
+| [src/geometry.rs](src/geometry.rs) | pure geometry: teardrop, projection of "up" and of the slot direction, bridge areas and outline distances |
+| [src/teardrop.rs](src/teardrop.rs) | Teardrop: inputs, reading the circle, creating geometry and constraints via app commands |
+| [src/bridges.rs](src/bridges.rs) | Sacrificial Bridges: inputs, reading the floor face, sketches and cuts per step |
+| [src/util.rs](src/util.rs) | helpers shared by both entries |
 | [src/lib.rs](src/lib.rs) | entry dispatch and WIT bindings (`craft:plugin@0.1.0`) |
 | [wit/plugin.wit](wit/plugin.wit) | pinned copy of the SolidCraft plugin WIT |
-| [plugin/plugin.json](plugin/plugin.json) | manifest: entry, input schema, allowed commands |
+| [plugin/plugin.json](plugin/plugin.json) | manifest: entries, input schemas, allowed commands |
 
 ## Inspiration
 
 - Makers Muse: [video on YouTube](https://www.youtube.com/watch?v=j6508J94VsA)
 - Slant 3D: [video on YouTube](https://www.youtube.com/watch?v=Bd7Yyn61XWQ)
+- Joseph Willis, sacrificial bridges: [How to Design 3D Printed Bores Without Supports](https://www.youtube.com/watch?v=FAJZG9p4lwM)
 
 ## License
 

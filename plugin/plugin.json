@@ -2,7 +2,7 @@
   "id": "solidcraft-3d-printing-holes",
   "name": "3D Printing Holes",
   "version": "0.2.1",
-  "description": "Holes made for 3D printing. Teardrop: select sketch circles and run it; each gets a small tip a few percent of the diameter above it, so the top of a horizontal hole does not sag. Nothing selected: it draws an example hole.",
+  "description": "Holes made for 3D printing. Teardrop: sketch circles get a small tip so horizontal holes do not sag. Sacrificial Bridges: slot and square layers above a counterbore printed upside down carry the hole. Nothing selected: an example.",
   "capabilities": [
     "commands@0.1"
   ],
@@ -65,6 +65,43 @@
             }
           }
         }
+      },
+      {
+        "name": "sacrificial-bridges",
+        "effect": "edit",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Sacrificial Bridges"
+          },
+          {
+            "kind": "ribbon",
+            "name": "Sacrificial Bridges"
+          }
+        ],
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "bridge_height": {
+              "type": "string",
+              "title": "Height of each step",
+              "description": "How thick each bridge step is: a whole number of print layers, e.g. 0.4 mm = 2 x 0.2 mm. A length or an expression (a parameter such as layer_h * 2); it stays in the cut features.",
+              "default": "0.4 mm"
+            },
+            "slot_angle": {
+              "type": "number",
+              "title": "Slot direction (deg)",
+              "description": "Direction of the first step's slot, in degrees from world X projected into the floor (world Y on a floor facing X). The second step runs across it.",
+              "default": 0
+            },
+            "third_step": {
+              "type": "boolean",
+              "title": "Third step (octagon)",
+              "description": "Add a third step, an octagon around the hole, for large holes: the hole then starts on an octagon instead of a square.",
+              "default": false
+            }
+          }
+        }
       }
     ],
     "commands": [
@@ -83,7 +120,15 @@
       "sketch.constraint.horizontal_vertical",
       "sketch.create",
       "sketch.circle.center",
-      "parameters.add"
+      "parameters.add",
+      "sketch.construction",
+      "sketch.constraint.parallel",
+      "sketch.constraint.perpendicular",
+      "sketch.constraint.coincident",
+      "sketch.polygon.circumscribed",
+      "solid.extrude",
+      "solid.box",
+      "solid.hole"
     ]
   }
 }

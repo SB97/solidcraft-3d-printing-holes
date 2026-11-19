@@ -59,9 +59,9 @@ function base({ select = true } = {}) {
   ];
 }
 
-const plugin = (params) => ({
+const plugin = (params, entry = "teardrop") => ({
   command: "plugin.run",
-  params: { path: PKG, approval, entry: "teardrop", params },
+  params: { path: PKG, approval, entry, params },
 });
 
 const tail = (r2, extrude = {}) => [
@@ -278,6 +278,199 @@ for (const [name, steps, needle] of [
   ["tip_height below the radius", [...base(), plugin({ tip_height: "0.9*r" })], "tip must lie above"],
   ["tip_extra_d 0", [...base(), plugin({ tip_extra_d: 0 })], "tip_extra_d"],
   ["form, nothing selected", [...base({ select: false }), plugin(FORM)], "nothing is selected"],
+]) {
+  const r = run(steps);
+  const ok = !!r.error && r.error.includes(needle);
+  if (!ok) failed++;
+  console.log(`  ${ok ? "ok  " : "FAIL"} ${name}: ${(r.error ?? "no error").split("\n")[0].slice(0, 300)}`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sacrificial bridges: a 20 x 20 x 10 block, a hole Ø hd drilled from below with a recess (a
+// counterbore Ø cbd, or a hexagon nut trap) of depth CB at the bottom. The plugin cuts a slot
+// (one step h deep), a square (two steps) and optionally an octagon (three steps) above the floor.
+console.log("\n# sacrificial bridges");
+const CB = 3.3;
+const H = 0.4;
+const bridges = (params) => plugin(params, "sacrificial-bridges");
+
+/** Area of a convex polygon [[x,y]...]. */
+const polyArea = (p) => Math.abs(p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0)) / 2;
+/** Clip a convex polygon to the half plane n·p <= c. */
+function clip(poly, [nx, ny], c) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const da = nx * a[0] + ny * a[1] - c, db = nx * b[0] + ny * b[1] - c;
+    if (da <= 0) out.push(a);
+    if ((da < 0) !== (db < 0) && da !== db) { const t = da / (da - db); out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); }
+  }
+  return out;
+}
+/** Area of the strip |p·w| <= r (w perpendicular to the slot at angle deg) inside a polygon. */
+function stripInPoly(poly, r, deg) {
+  const a = (deg * PI) / 180, w = [-Math.sin(a), Math.cos(a)];
+  return polyArea(clip(clip(poly, w, r), [-w[0], -w[1]], r));
+}
+const circlePoly = (R, n = 4096) => Array.from({ length: n }, (_, i) => [R * Math.cos((2 * PI * i) / n), R * Math.sin((2 * PI * i) / n)]);
+/** Regular polygon with `sides` around a circle of radius `rin`, a flat's middle at `rot` degrees
+ * (the polygon tool with angle a puts its first corner at a + 180°/n, so a flat's middle at a). */
+const regular = (rin, sides, rot = 0) => {
+  const rv = rin / Math.cos(PI / sides);
+  return Array.from({ length: sides }, (_, i) => { const t = ((rot + 180 / sides + (360 * i) / sides) * PI) / 180; return [rv * Math.cos(t), rv * Math.sin(t)]; });
+};
+const stripCircle = (r, R) => 2 * (r * Math.sqrt(R * R - r * r) + R * R * Math.asin(r / R));
+
+/** Volume after the bridges: recess area A, strip area S, steps 2 or 3. */
+function bridgedVolume({ d, recessArea, strip, third = false, h = H }) {
+  const r = d / 2, hole = PI * r * r;
+  let v = 4000 - hole * (10 - CB) - recessArea * CB;
+  v -= (strip - hole) * h; // step 1: the slot
+  v -= (4 * r * r - hole) * h; // step 2: the square
+  if (third) v -= (8 * r * r * Math.tan(PI / 8) - hole) * h;
+  return v;
+}
+
+const roundBase = (hd = 3.4, cbd = 6.5) => [
+  { command: "parameters.add", params: { name: "hd", expression: `${hd} mm` } },
+  { command: "parameters.add", params: { name: "cbd", expression: `${cbd} mm` } },
+  { command: "solid.box", params: { length: 20, width: 20, height: 10, center: [0, 0, 5], name: "Block" } },
+  { command: "solid.hole", params: { position: [0, 0, 0], direction: [0, 0, 1], diameter: "hd", type: "counterbore", cb_diameter: "cbd", cb_depth: CB, name: "CB" } },
+];
+const floorPoint = (r, R) => [(r + R) / 2, 0, CB];
+const selectFloor = (p) => ({ command: "select.set", params: { items: [{ type: "face", body: "Body1", point: p }] } });
+
+// A hex nut trap (across flats 5.5 mm) cut from below, with a through hole Ø 3.4.
+const HEX_AF = 5.5;
+const hexBase = [
+  { command: "parameters.add", params: { name: "hd", expression: "3.4 mm" } },
+  { command: "solid.box", params: { length: 20, width: 20, height: 10, center: [0, 0, 5], name: "Block" } },
+  { command: "solid.hole", params: { position: [0, 0, 0], direction: [0, 0, 1], diameter: "hd", name: "Hole" } },
+  { command: "sketch.create", params: { plane: "XY", name: "Hex" } },
+  { command: "sketch.polygon.circumscribed", params: { center: [0, 0], radius: HEX_AF / 2, sides: 6, angle: 0 } },
+  { command: "sketch.finish", params: {} },
+  { command: "solid.extrude", params: { sketch: "Hex", distance: CB, operation: "cut", name: "Nut trap" } },
+];
+const hexPoly = regular(HEX_AF / 2, 6); // flats left/right (x = ±2.75), as the polygon tool draws angle 0
+
+const bridgeScenarios = [
+  {
+    name: "round counterbore, defaults (2 steps, slot along X)",
+    steps: [...roundBase(), selectFloor(floorPoint(1.7, 3.25)), bridges({})],
+    volume: bridgedVolume({ d: 3.4, recessArea: PI * 3.25 ** 2, strip: stripCircle(1.7, 3.25) }),
+    after: { set: { hd: "4 mm", cbd: "8 mm" }, volume: bridgedVolume({ d: 4, recessArea: PI * 16, strip: stripCircle(2, 4) }) },
+  },
+  {
+    name: "form defaults, third step (octagon), step 0.3 mm",
+    steps: [...roundBase(), selectFloor(floorPoint(1.7, 3.25)), bridges({ bridge_height: "0.3 mm", slot_angle: 0, third_step: true })],
+    volume: bridgedVolume({ d: 3.4, recessArea: PI * 3.25 ** 2, strip: stripCircle(1.7, 3.25), third: true, h: 0.3 }),
+  },
+  {
+    name: "faces given by script, step as a parameter expression",
+    steps: [...roundBase(), { command: "parameters.add", params: { name: "layer_h", expression: "0.2 mm" } },
+      bridges({ faces: [floorPoint(1.7, 3.25)], bridge_height: "2 * layer_h" })],
+    volume: bridgedVolume({ d: 3.4, recessArea: PI * 3.25 ** 2, strip: stripCircle(1.7, 3.25) }),
+    after: { set: { layer_h: "0.3 mm" }, volume: bridgedVolume({ d: 3.4, recessArea: PI * 3.25 ** 2, strip: stripCircle(1.7, 3.25), h: 0.6 }) },
+  },
+  {
+    name: "hex nut trap, slot along X (across the flats)",
+    steps: [...hexBase, selectFloor([2.4, 0, CB]), bridges({})],
+    volume: bridgedVolume({ d: 3.4, recessArea: polyArea(hexPoly), strip: stripInPoly(hexPoly, 1.7, 0) }),
+  },
+  {
+    name: "hex nut trap, slot_angle 90 (across the corners)",
+    steps: [...hexBase, selectFloor([2.4, 0, CB]), bridges({ slot_angle: 90 })],
+    volume: bridgedVolume({ d: 3.4, recessArea: polyArea(hexPoly), strip: stripInPoly(hexPoly, 1.7, 90) }),
+  },
+  {
+    name: "hex nut trap, slot_angle 30, octagon",
+    steps: [...hexBase, selectFloor([2.4, 0, CB]), bridges({ slot_angle: 30, third_step: true })],
+    volume: bridgedVolume({ d: 3.4, recessArea: polyArea(hexPoly), strip: stripInPoly(hexPoly, 1.7, 30), third: true }),
+    // The square must turn with the slot (its volume does not show it): read the sketches.
+    sides: 30,
+  },
+];
+
+/** Undirected angle of a sketch line, degrees in [0, 180). */
+const lineDeg = (sk, id) => {
+  const l = sk.curves.find((c) => c.id === id);
+  const a = (Math.atan2(l.end_at[1] - l.start_at[1], l.end_at[0] - l.start_at[0]) * 180) / PI;
+  return ((a % 180) + 180) % 180;
+};
+const modDiff = (a, b, m) => { const d = (((a - b) % m) + m) % m; return Math.min(d, m - d); };
+
+for (const s of bridgeScenarios) {
+  console.log(`\n## ${s.name}`);
+  const extra = [{ command: "inspect.measure", params: {} }];
+  if (s.after) {
+    for (const [name, expression] of Object.entries(s.after.set)) extra.push({ command: "parameters.change", params: { name, expression } });
+    extra.push({ command: "inspect.measure", params: {} });
+  }
+  const names = ["Bridges 1 slot", "Bridges 1 square", ...(s.steps.at(-1).params.params.third_step ? ["Bridges 1 octagon"] : [])];
+  const sketchSteps = names.flatMap((n) => [
+    { command: "sketch.edit", params: { sketch: n } },
+    { command: "sketch.inspect", params: {} },
+    { command: "sketch.finish", params: {} },
+  ]);
+  const steps = [...s.steps, ...extra, ...sketchSteps];
+  const r = run(steps);
+  if (r.error) {
+    failed++;
+    console.log("  FAIL run: " + r.error.slice(0, 1500));
+    continue;
+  }
+  const res = r.results;
+  const out = res[s.steps.length - 1].result.bridged[0];
+  if (out.warnings.length) console.log("  warnings:", out.warnings);
+  check("volume", res[s.steps.length].total.volume_mm3, s.volume, 1e-5);
+  if (s.after) check(`volume after ${JSON.stringify(s.after.set)} (parametric)`, res[s.steps.length + extra.length - 1].total.volume_mm3, s.after.volume, 1e-5);
+  const sketches = names.map((_, i) => res[s.steps.length + extra.length + 3 * i + 1]);
+  sketches.forEach((sk, i) => {
+    const ok = sk.dof === 0;
+    if (!ok) failed++;
+    console.log(`  ${ok ? "ok  " : "FAIL"} sketch ${names[i]}: dof ${sk.dof}`);
+  });
+  if (s.sides !== undefined) {
+    const slot = sketches[0], sq = sketches[1];
+    const slotLine = slot.curves.find((c) => c.type === "line" && !c.construction && !c.link);
+    const sqLine = sq.curves.find((c) => c.type === "line" && !c.construction && !c.link);
+    const a = lineDeg(slot, slotLine.id), b = lineDeg(sq, sqLine.id);
+    const ok = Math.abs(a - s.sides) < 1e-6 && modDiff(a, b, 90) < 1e-6;
+    if (!ok) failed++;
+    console.log(`  ${ok ? "ok  " : "FAIL"} slot at ${a.toFixed(4)}°, square side at ${b.toFixed(4)}° (expected ${s.sides}° mod 90)`);
+    if (sketches[2]) {
+      const oct = sketches[2];
+      const c = lineDeg(oct, oct.curves.find((x) => x.type === "line" && !x.construction && !x.link).id);
+      const ok8 = modDiff(a, c, 45) < 1e-6;
+      if (!ok8) failed++;
+      console.log(`  ${ok8 ? "ok  " : "FAIL"} octagon side at ${c.toFixed(4)}° (expected ${s.sides}° mod 45)`);
+    }
+  }
+}
+
+// Empty design with params {} (the plugin list's nightly test): an example block with a counterbore.
+{
+  console.log("\n## sacrificial bridges: example on an empty design");
+  const r = run([bridges({}), { command: "inspect.measure", params: {} }, { command: "document.inspect", params: { timeline: "summary", bodies: false, measure: false } }]);
+  if (r.error) {
+    failed++;
+    console.log("  FAIL run: " + r.error.slice(0, 1500));
+  } else {
+    const out = r.results[0].result;
+    const ok = out.example === true && r.results[2].active_sketch == null;
+    if (!ok) failed++;
+    console.log(`  ${ok ? "ok  " : "FAIL"} example built, no sketch left open`);
+    check("volume", r.results[1].total.volume_mm3, bridgedVolume({ d: 3.4, recessArea: PI * 3.25 ** 2, strip: stripCircle(1.7, 3.25) }), 1e-5);
+  }
+}
+
+console.log("\n## sacrificial bridges: refusals");
+for (const [name, steps, needle] of [
+  ["face without a hole", [{ command: "solid.box", params: { length: 20, width: 20, height: 10, center: [0, 0, 5] } }, selectFloor([5, 5, 0]), bridges({})], "no hole"],
+  ["recess too small for the square", [...roundBase(3.4, 4.5), selectFloor(floorPoint(1.7, 2.25)), bridges({})], "too small"],
+  ["a sketch is open", [...roundBase(), selectFloor(floorPoint(1.7, 3.25)), { command: "sketch.create", params: { plane: "XY" } }, bridges({})], "sketch is open"],
+  ["nothing selected in a design with bodies", [...roundBase(), bridges({})], "nothing is selected"],
+  ["bridge_height 0", [...roundBase(), selectFloor(floorPoint(1.7, 3.25)), bridges({ bridge_height: "0 mm" })], "more than 0"],
 ]) {
   const r = run(steps);
   const ok = !!r.error && r.error.includes(needle);

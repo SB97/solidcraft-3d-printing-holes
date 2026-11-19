@@ -3,10 +3,14 @@
 //! Entries (see `plugin/plugin.json`):
 //! - `teardrop`: turn selected sketch circles into teardrop profiles so holes in vertical
 //!   walls print without sagging.
+//! - `sacrificial-bridges`: bridge layers (slot, square, optional octagon) above the floor of
+//!   a recess printed opening downwards, so the hole above it does not start in mid-air.
 
+pub mod bridges;
 pub mod geometry;
 pub mod host;
 pub mod teardrop;
+pub mod util;
 
 use serde_json::Value;
 
@@ -19,6 +23,7 @@ pub fn execute(host: &mut dyn host::Host, entry: &str, params: &str) -> host::Re
     };
     let out = match entry {
         "teardrop" => teardrop::run(host, &params)?,
+        "sacrificial-bridges" => bridges::run(host, &params)?,
         other => return Err(host::Error::input("entry", format!("unknown entry `{other}`"))),
     };
     Ok(out.to_string())
