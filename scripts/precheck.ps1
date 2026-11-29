@@ -1,12 +1,13 @@
 # Before a release: everything the quality check at tharje.github.io/solidcraft-plugins/quality/
 # tests that a script can test, in one run. From the repo root:
-#   .\scripts\precheck.ps1              # all checks
-#   .\scripts\precheck.ps1 -SkipE2E     # without the (slower) e2e scenarios
-# Needs solidcraft-cli (SOLIDCRAFT_CLI, or the default install path), node, gh (logged in), wasm-tools.
+#   pwsh .\scripts\precheck.ps1              # all checks
+#   pwsh .\scripts\precheck.ps1 -SkipE2E     # without the (slower) e2e scenarios
+# Needs PowerShell 7, solidcraft-cli (SOLIDCRAFT_CLI, or the default install path), node, gh (logged in), wasm-tools.
 # What it cannot do (installing in the desktop app and using the dialogs) is listed at the end.
+#Requires -Version 7
 param([switch]$SkipE2E)
 
-# Not 'Stop': Windows PowerShell 5.1 turns a native tool's stderr into errors (see build.ps1).
+# Not 'Stop': a check that fails is reported, and the run goes on to the next one.
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -68,8 +69,11 @@ Test-Ok 1 'cargo test' ($code -eq 0) $summary
 if ($code -ne 0) { Write-Host ($out -split "`r?`n" | Select-Object -Last 40 | Out-String) }
 
 Write-Host 'build ...'
-$out = & .\scripts\build.ps1 *>&1 | Out-String
-$built = (Test-Path $zip) -and ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) -and ($out -notmatch 'failed|does not validate')
+if (Test-Path $zip) { Remove-Item $zip -Force }
+# build.ps1 throws on a failed step ('Stop'); catch it so the result is reported.
+try { $out = & .\scripts\build.ps1 *>&1 | Out-String; $buildError = $null } catch { $buildError = $_ }
+$built = (Test-Path $zip) -and -not $buildError
+if ($buildError) { $out = "$out$buildError" }
 Test-Ok 1 'build.ps1' $built
 if (-not $built) { Write-Host $out; Write-Host 'Stopped: nothing to check without a build.' -ForegroundColor Red; exit 1 }
 

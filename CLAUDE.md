@@ -8,14 +8,15 @@ A SolidCraft CAD plugin (`solidcraft-3d-printing-holes`), written in Rust and co
 
 ## Commands
 
-Windows only. `rust-toolchain.toml` pins `stable-x86_64-pc-windows-gnu` plus the `wasm32-unknown-unknown` target, so no MSVC build tools are needed. `wasm-tools` must be on `PATH`.
+Windows only. `rust-toolchain.toml` pins `stable-x86_64-pc-windows-gnu` plus the `wasm32-unknown-unknown` target, so no MSVC build tools are needed. `wasm-tools` must be on `PATH`. The scripts need **PowerShell 7** (`pwsh`, `#Requires -Version 7`; Windows PowerShell 5.1 refuses them), locally and in CI. Run them with `pwsh` as below, also from a 5.1 shell. Don't edit repo files with 5.1's `Set-Content`/`Out-File`: they write a BOM and read files as ANSI, which garbles non-ASCII characters such as `Ø` in `plugin.json`.
 
 ```powershell
-.\scripts\build.ps1                 # wasm build -> dist/solidcraft-3d-printing-holes/{plugin.json,plugin.wasm} + dist/solidcraft-3d-printing-holes.zip
+pwsh .\scripts\build.ps1            # wasm build -> dist/solidcraft-3d-printing-holes/{plugin.json,plugin.wasm} + dist/solidcraft-3d-printing-holes.zip
 cargo test                          # native unit tests (geometry + param parsing)
 cargo test height_override          # run a single test by name
 node tests/e2e/run.mjs              # e2e against headless solidcraft-cli; run build.ps1 first
-.\scripts\precheck.ps1              # before a release: all of the above plus what the plugin list's quality check tests
+pwsh .\scripts\precheck.ps1         # before a release: all of the above plus what the plugin list's quality check tests
+pwsh .\scripts\cover.ps1            # rebuild docs/cover.png
 ```
 
 `precheck.ps1` follows the six points of tharje.github.io/solidcraft-plugins/quality/ (newest SolidCraft, `plugin check` on folder and zip, `plugin test --require-cases`, closed bodies, run times, permissions, allowlist vs. the commands used in `src`, licence/README/topic/issues, version and tag). The `plugin test` cases are `plugin/tests/*.json` (one case per file: `entry`, `params`, `design`, `expect.reply`/`model`/`error`/`message`). The designs they run on are not committed: `precheck` saves them fresh from the command scripts in `tests/designs/` into `dist/<pkg>/tests/`. `build.ps1` zips only `plugin.json` and `plugin.wasm`, so the tests stay out of the zip. The CLI has no selection, so teardrop cases use the script-only `sketch`/`circles` and bridge cases use `faces`. Add a case for each new option.
@@ -31,7 +32,7 @@ The e2e test uses `C:/Program Files/SolidCraft/solidcraft-cli.exe` by default; s
 - **`src/bridges.rs`** sketches on the floor face with `sketch.create {plane: {face, body?, index?}, project_edges: true}` (the face's loops come in as linked curves; `body` needs `index`). It makes **every step's sketch before the first cut**, because the cut splits the floor face. The slot is cut with `profiles: [{point}]` **and `exact_regions: true`**: without it the pick takes the whole drawn rectangle. Cuts go `direction: negative` (a face sketch's normal points out of the material). `sketch.polygon.circumscribed` puts its first corner at `angle + 180°/n`, so its first side runs at `angle + 90° + 360°/n`; the angle dimension must use that, or the solver swings the polygon to the other side. `src/util.rs` holds the helpers both entries share.
 - **`plugin/plugin.json`** is the manifest: entries, the input JSON schema, and a **`commands` allowlist**. Any new app command called through `host.run` must be added to that list, or it fails at runtime. The input schema and `parse_options` must stay in sync. **SolidCraft generates the GUI form from `input_schema`**, so keep form fields to plain `number`/`boolean`/`string`/`enum` (no union types or `anyOf`). The form lists the fields **alphabetically by property key**, not in schema order; the README's form-field table follows that order. Script-only inputs (`circles`, `sketch`) are deliberately left out of the schema; the schema has no `additionalProperties: false`, so the CLI can still pass them. `slots[].name` is the **label** of the menu item/ribbon button (it appears as *Plugins › 3D Printing Holes › Teardrop…* and *Model › Plugins › Teardrop*); it is not the name of a target menu. Headless: `plugin.inspect` (to get the approval hash) followed by `plugin.run`.
 - **`wit/plugin.wit`** is a pinned copy of SolidCraft's `craft:plugin@0.1.0` WIT. The host links no WASI, so the component must import only `craft:plugin` interfaces. Don't add dependencies that pull in WASI or std I/O. `build.ps1` prints the component's imports so you can check this.
-- **Build script quirks** (keep them): it uses `$ErrorActionPreference = 'Continue'` with `$LASTEXITCODE` checks, because PowerShell 5.1 turns cargo's stderr into errors. It builds the zip with `tar.exe` and not `Compress-Archive`, because `plugin.install` rejects backslash entry names.
+- **Build script quirks** (keep them): `build.ps1` uses `$ErrorActionPreference = 'Stop'` and still checks `$LASTEXITCODE` after every native tool, because in PowerShell 7 a non-zero exit code does not throw. `precheck.ps1` stays on `'Continue'` so that a failed check is reported and the run goes on. The zip is built with `tar.exe` and not `Compress-Archive`, because `plugin.install` rejects backslash entry names.
 
 ## Releasing
 

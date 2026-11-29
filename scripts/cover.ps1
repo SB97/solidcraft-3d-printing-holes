@@ -1,7 +1,8 @@
 # Builds docs/cover.png, the README's first picture and the card image on the plugin list
 # (tharje.github.io/solidcraft-plugins shows it at 16:9 with object-fit: cover, about 350 px wide):
 # one panel per entry, a teardrop drawing and the test print with sacrificial bridges from examples/.
-# Windows PowerShell 5.1, System.Drawing only.
+# PowerShell 7 on Windows (pwsh .\scripts\cover.ps1), System.Drawing only.
+#Requires -Version 7
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 

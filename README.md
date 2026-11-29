@@ -181,9 +181,10 @@ Requirements (Windows):
 
 - rustup; `rust-toolchain.toml` selects the `stable-x86_64-pc-windows-gnu` toolchain automatically, so no Visual Studio Build Tools are needed
 - [wasm-tools](https://github.com/bytecodealliance/wasm-tools) on `PATH`
+- [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) (`pwsh`) for the scripts
 
 ```powershell
-.\scripts\build.ps1          # -> dist/solidcraft-3d-printing-holes/ and dist/solidcraft-3d-printing-holes.zip
+pwsh .\scripts\build.ps1     # -> dist/solidcraft-3d-printing-holes/ and dist/solidcraft-3d-printing-holes.zip
 cargo test                   # geometry and parser tests
 node tests/e2e/run.mjs       # end-to-end against solidcraft-cli (headless)
 ```

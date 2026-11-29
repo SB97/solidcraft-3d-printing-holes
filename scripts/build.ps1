@@ -1,9 +1,10 @@
 # Builds the plugin package:
 #   dist/solidcraft-3d-printing-holes/plugin.json + plugin.wasm          (folder for plugin.inspect / plugin.run)
 #   dist/solidcraft-3d-printing-holes.zip                                 (for plugin.install / Preferences > Plugins)
-# Not 'Stop': Windows PowerShell 5.1 turns a native tool's stderr (cargo's progress) into errors.
-# Each native step checks $LASTEXITCODE instead.
-$ErrorActionPreference = 'Continue'
+# PowerShell 7: there a native tool's stderr (cargo's progress) is not an error, so 'Stop' is safe.
+# A native tool's exit code does not throw, so each native step checks $LASTEXITCODE.
+#Requires -Version 7
+$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
@@ -27,7 +28,7 @@ Copy-Item (Join-Path $root 'plugin\plugin.json') $out -Force
 
 $zip = Join-Path $root 'dist\solidcraft-3d-printing-holes.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }
-# Not Compress-Archive: Windows PowerShell 5.1 writes backslashes into entry names, which
+# Not Compress-Archive: some of its versions write backslashes into entry names, which
 # plugin.install refuses. Windows' own bsdtar writes a standard zip with forward slashes.
 # Only the package files: scripts/precheck.ps1 puts the test cases into the folder's tests/, which
 # stay out of the zip.

@@ -46,7 +46,7 @@ jobs:
           }
 
       - name: Build
-        shell: powershell
+        shell: pwsh
         run: .\scripts\build.ps1
 
       - name: Release
