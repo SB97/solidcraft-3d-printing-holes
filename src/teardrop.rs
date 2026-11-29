@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 
 use crate::geometry::{self, Tip, Vec2};
 use crate::host::{Error, Host, Result};
+use crate::util::{created, describe_selection, evaluate, first_created, num_fmt, operand, pt, vec3};
 
 #[derive(Debug, Clone, PartialEq)]
 enum UpSpec {
@@ -181,17 +182,6 @@ fn parse_options(params: &Value) -> Result<Options> {
     })
 }
 
-/// `e` as an operand: bare when it is a single name or number (`hole_r`, `23`, `8 mm`),
-/// otherwise in parentheses.
-fn operand(e: &str) -> String {
-    let e = e.trim();
-    if !e.is_empty() && !e.contains(|c: char| "+-*/^(),".contains(c)) {
-        e.to_string()
-    } else {
-        format!("({e})")
-    }
-}
-
 /// The default tip distance as an expression the user can read and edit: the percentage stays
 /// visible instead of being folded into a factor. `size` is the circle's radius or diameter
 /// dimension; without one the measured radius is used.
@@ -249,67 +239,11 @@ pub fn substitute_rd(expr: &str, radius: &str, diameter: &str) -> String {
     out
 }
 
-fn num_fmt(v: f64) -> String {
-    let s = format!("{:.9}", v);
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    if s == "-0" { "0".into() } else { s.into() }
-}
-
-fn pt(v: Vec2) -> Value {
-    json!([v.x, v.y])
-}
-
-fn created(reply: &Value, kind: &str) -> Vec<String> {
-    reply
-        .pointer(&format!("/created/{kind}"))
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
-        .unwrap_or_default()
-}
-
-fn first_created(reply: &Value, kind: &str, command: &str) -> Result<String> {
-    created(reply, kind)
-        .into_iter()
-        .next()
-        .ok_or_else(|| Error::command(command, format!("created no {kind}")))
-}
-
-fn vec3(v: Option<&Value>) -> Option<[f64; 3]> {
-    let a = v?.as_array()?;
-    Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?])
-}
-
-fn evaluate(host: &mut dyn Host, field: &str, expr: &str) -> Result<f64> {
-    let r = host.run("expr.evaluate", &json!({"expression": expr, "kind": "length"}))?;
-    if r.get("ok").and_then(Value::as_bool) != Some(true) {
-        let why = r.get("error").and_then(Value::as_str).unwrap_or("does not evaluate");
-        return Err(Error::input(field, format!("`{expr}`: {why}")));
-    }
-    r.get("value")
-        .and_then(Value::as_f64)
-        .ok_or_else(|| Error::input(field, format!("`{expr}` has no value")))
-}
-
 /// Find the sketch to work in and the circles to convert.
 /// The sketch to work in, the curve ids, and whether they came from the selection.
 /// Why the selection gave no circle, with what it did hold, so a user can tell what went wrong.
 fn no_circle_selected(items: &[Value]) -> String {
-    let what = if items.is_empty() {
-        "nothing is selected".to_string()
-    } else {
-        let kinds: Vec<String> = items
-            .iter()
-            .take(5)
-            .map(|it| {
-                let kind = it.get("kind").or_else(|| it.get("type")).and_then(Value::as_str).unwrap_or("?");
-                match it.get("entity").and_then(Value::as_str) {
-                    Some(e) => format!("{kind} ({e})"),
-                    None => kind.to_string(),
-                }
-            })
-            .collect();
-        format!("the selection holds {}: {}", items.len(), kinds.join(", "))
-    };
+    let what = describe_selection(items);
     format!(
         "no sketch circle selected ({what}). Press Esc to end the active sketch tool, click the circles, then run; or tick `Apply to all circles in sketch`"
     )
