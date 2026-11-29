@@ -50,7 +50,7 @@ jobs:
         run: .\scripts\build.ps1
 
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/solidcraft-3d-printing-holes.zip
           generate_release_notes: true
