@@ -1,5 +1,6 @@
-# Builds docs/cover.png, the README's first picture and the card image on the plugin list:
-# a teardrop drawing next to the two test prints from examples/ (without / with sacrificial bridges).
+# Builds docs/cover.png, the README's first picture and the card image on the plugin list
+# (tharje.github.io/solidcraft-plugins shows it at 16:9 with object-fit: cover, about 350 px wide):
+# one panel per entry, a teardrop drawing and the test print with sacrificial bridges from examples/.
 # Windows PowerShell 5.1, System.Drawing only.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -7,10 +8,9 @@ Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'docs/cover.png'
 $withPhoto = Join-Path $root 'examples/example_sacrificial-bridges.jpg'
-$withoutPhoto = Join-Path $root 'examples/example_sacrificial-bridges_reference.jpg'
 
-$W = 1200; $H = 500
-$panel = 360; $gap = 30; $top = 30
+$W = 1280; $H = 720
+$panel = 520; $gap = 80; $top = 28
 $bg = [System.Drawing.ColorTranslator]::FromHtml('#f4f6f9')
 $plate = [System.Drawing.ColorTranslator]::FromHtml('#c5ccd8')
 $plateEdge = [System.Drawing.ColorTranslator]::FromHtml('#8e99aa')
@@ -79,56 +79,41 @@ function Draw-Photo([string]$path, [float]$x, [float]$y, [float]$size) {
     $img.Dispose()
 }
 
-function Draw-Caption([string]$label, [float]$x, [float]$y, [float]$w, [string]$mark) {
-    $font = New-Object System.Drawing.Font 'Segoe UI Semibold', 24, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
+function Draw-Caption([string]$label, [string]$sub, [float]$x, [float]$y, [float]$w) {
+    $font = New-Object System.Drawing.Font 'Segoe UI Semibold', 50, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
     $size = $g.MeasureString($label, $font)
-    $markW = if ($mark) { 34 } else { 0 }
-    $tx = $x + ($w - $size.Width - $markW) / 2 + $markW
-    $cy = $y + $size.Height / 2
-    if ($mark -eq 'no') {
-        $pen = New-Object System.Drawing.Pen $red, 5; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'
-        $mx = $tx - 30
-        $g.DrawLine($pen, $mx, $cy - 9, $mx + 18, $cy + 9)
-        $g.DrawLine($pen, $mx, $cy + 9, $mx + 18, $cy - 9)
-    } elseif ($mark -eq 'yes') {
-        $pen = New-Object System.Drawing.Pen $green, 5; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
-        $mx = $tx - 32
-        $g.DrawLines($pen, [System.Drawing.PointF[]]@(
-            (New-Object System.Drawing.PointF $mx, $cy),
-            (New-Object System.Drawing.PointF ($mx + 7), ($cy + 8)),
-            (New-Object System.Drawing.PointF ($mx + 22), ($cy - 10))))
-    }
-    $g.DrawString($label, $font, (New-Object System.Drawing.SolidBrush $text), $tx, $y)
+    $g.DrawString($label, $font, (New-Object System.Drawing.SolidBrush $text), ($x + ($w - $size.Width) / 2), $y)
+    $font2 = New-Object System.Drawing.Font 'Segoe UI', 30, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
+    $size2 = $g.MeasureString($sub, $font2)
+    $g.DrawString($sub, $font2, (New-Object System.Drawing.SolidBrush $arrowC), ($x + ($w - $size2.Width) / 2), ($y + $size.Height - 4))
 }
 
-# Panel 1: plate with a default and a classic 45 deg teardrop, print direction arrow.
-$x1 = $gap
-$platePath = New-RoundRect $x1 $top $panel $panel 18
+$x1 = ($W - 2 * $panel - $gap) / 2
+$x2 = $x1 + $panel + $gap
+
+# Left: plate with a default and a classic 45 deg teardrop, print direction arrow.
+$platePath = New-RoundRect $x1 $top $panel $panel 24
 $g.FillPath((New-Object System.Drawing.SolidBrush $plate), $platePath)
 $g.DrawPath((New-Object System.Drawing.Pen $plateEdge, 3), $platePath)
-$ax = $x1 + 42
-$arrow = New-Object System.Drawing.Pen $arrowC, 7
+$ax = $x1 + 52
+$arrow = New-Object System.Drawing.Pen $arrowC, 9
 $arrow.StartCap = 'Round'
-$g.DrawLine($arrow, $ax, $top + $panel - 40, $ax, $top + 90)
+$g.DrawLine($arrow, $ax, $top + $panel - 50, $ax, $top + 110)
 $g.FillPolygon((New-Object System.Drawing.SolidBrush $arrowC), [System.Drawing.PointF[]]@(
-    (New-Object System.Drawing.PointF ($ax - 18), ($top + 94)),
-    (New-Object System.Drawing.PointF ($ax + 18), ($top + 94)),
-    (New-Object System.Drawing.PointF $ax, ($top + 58))))
-$r = 64
-$cy = $top + $panel / 2 + 30
-Draw-Teardrop ($x1 + 148) $cy $r ($r * 1.05) $false
-Draw-Teardrop ($x1 + 290) $cy $r ($r * [Math]::Sqrt(2)) $true
+    (New-Object System.Drawing.PointF ($ax - 22), ($top + 114)),
+    (New-Object System.Drawing.PointF ($ax + 22), ($top + 114)),
+    (New-Object System.Drawing.PointF $ax, ($top + 70))))
+$r = 92
+$cy = $top + $panel / 2 + 50
+Draw-Teardrop ($x1 + 202) $cy $r ($r * 1.05) $false
+Draw-Teardrop ($x1 + 404) $cy $r ($r * [Math]::Sqrt(2)) $true
 
-# Panels 2 and 3: the test prints, seen from below.
-$x2 = $x1 + $panel + $gap + 15
-$x3 = $x2 + $panel + $gap
-Draw-Photo $withoutPhoto $x2 $top $panel
-Draw-Photo $withPhoto $x3 $top $panel
+# Right: the test print with sacrificial bridges, seen from below.
+Draw-Photo $withPhoto $x2 $top $panel
 
-$capY = $top + $panel + 30
-Draw-Caption 'Teardrop' $x1 $capY $panel ''
-Draw-Caption 'without bridges' $x2 $capY $panel 'no'
-Draw-Caption 'Sacrificial Bridges' $x3 $capY $panel 'yes'
+$capY = $top + $panel + 14
+Draw-Caption 'Teardrop' 'horizontal holes' $x1 $capY $panel
+Draw-Caption 'Sacrificial Bridges' 'holes above a recess' $x2 $capY $panel
 
 $g.Dispose()
 $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)

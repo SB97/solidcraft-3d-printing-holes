@@ -1,23 +1,40 @@
 # 3D Printing Holes – SolidCraft plugin
 
-Holes that print without supports. Two tools, one for each hole that FDM printers get wrong:
+![Two tools: Teardrop for horizontal holes, Sacrificial Bridges for holes above a recess printed upside down](docs/cover.png)
 
-![Teardrop: horizontal holes get a small tip at the top. Sacrificial Bridges: the same counterbore printed upside down, without bridges (spaghetti) and with them (clean)](docs/cover.png)
-
-| | **Teardrop** | **Sacrificial Bridges** |
-|---|---|---|
-| **Use it when** | the hole's axis is **horizontal** (lies parallel to the print bed) | the hole is **vertical** and starts in the **ceiling of a recess that opens towards the bed** (counterbore or nut trap printed upside down) |
-| **Problem** | the top of the hole is a flat overhang and sags | the hole's first perimeter is printed over thin air and turns into spaghetti |
-| **Fix** | the circle gets a small tip pointing up, so the top is two short slopes | two or three thin layers above the floor of the recess: a slot, then a square (optionally an octagon); each layer only bridges in straight lines |
-| **Select** | sketch circle(s) | the flat floor of the recess |
-| **Result** | constrained sketch geometry, follows the circle's parameter | cut features, follow the hole and recess parameters |
-
+Holes that print without supports: **Teardrop** for horizontal holes, **Sacrificial Bridges** for counterbores and nut traps printed upside down.
 Both are in **Plugins › 3D Printing Holes** and in the ribbon under **Model › Plugins**.
 Run one with nothing selected in an empty design and it builds an example. [Install](#install)
 
-## Teardrop
+## Features
+
+### Teardrop: horizontal holes
 
 ![Default teardrop with a tip 2.5 % of the diameter above the circle (left) and a classic 45° teardrop (right); the arrow is the print direction](docs/teardrop.png)
+
+- **Use it when** the hole's axis is **horizontal** (lies parallel to the print bed).
+- **Problem:** the top of the hole is a flat overhang and sags.
+- **Fix:** the circle gets a small tip pointing up, so the top is two short slopes.
+- **Select** sketch circle(s). The result is constrained sketch geometry that follows the circle's parameter.
+
+[Details](#teardrop)
+
+### Sacrificial Bridges: holes in the ceiling of a recess
+
+Test print: the same block printed with the recess facing the bed, seen from below.
+
+| Without bridges | With Sacrificial Bridges |
+|---|---|
+| ![Counterbore printed upside down without bridges: loose loops and strings around the hole](examples/example_sacrificial-bridges_reference.jpg) | ![The same counterbore with sacrificial bridges: straight bridge lines, a slot and a square, clean round hole](examples/example_sacrificial-bridges.jpg) |
+
+- **Use it when** the hole is **vertical** and starts in the **ceiling of a recess that opens towards the bed** (counterbore or nut trap printed upside down).
+- **Problem:** the hole's first perimeter is printed over thin air and turns into spaghetti.
+- **Fix:** two or three thin layers above the floor of the recess: a slot, then a square (optionally an octagon); each layer only bridges in straight lines.
+- **Select** the flat floor of the recess. The result is cut features that follow the hole and recess parameters.
+
+[Details](#sacrificial-bridges)
+
+## Teardrop
 
 A horizontal hole in a vertical wall has a flat ceiling that sags when it is printed.
 The teardrop replaces that ceiling with two tangent flanks that meet in a small tip.
@@ -102,13 +119,8 @@ Sacrificial bridges add a few thin steps above the floor so that every layer onl
 
 The steps are cut into the material above the floor, so nothing has to be removed after printing: the hole is open as soon as the part leaves the bed.
 
-Test print: the same block printed with the recess facing the bed, seen from below. Without bridges the hole's perimeter
-is printed in mid-air; with them every layer rests on straight lines of the layer below:
-
-| Without bridges | With Sacrificial Bridges |
-|---|---|
-| ![Counterbore printed upside down without bridges: loose loops and strings around the hole](examples/example_sacrificial-bridges_reference.jpg) | ![The same counterbore with sacrificial bridges: straight bridge lines, a slot and a square, clean round hole](examples/example_sacrificial-bridges.jpg) |
-
+In the [test print](#sacrificial-bridges-holes-in-the-ceiling-of-a-recess) without bridges the hole's perimeter
+is printed in mid-air; with them every layer rests on straight lines of the layer below.
 The test block is in [examples/](examples/): `sacrificial-bridges.sc` (SolidCraft design) and `sacrificial-bridges.3mf`.
 
 ### Usage
@@ -190,7 +202,7 @@ Pushing a tag `v*` (e.g. `v0.1.0`) builds the zip on GitHub Actions and attaches
 | [src/lib.rs](src/lib.rs) | entry dispatch and WIT bindings (`craft:plugin@0.1.0`) |
 | [wit/plugin.wit](wit/plugin.wit) | pinned copy of the SolidCraft plugin WIT |
 | [plugin/plugin.json](plugin/plugin.json) | manifest: entries, input schemas, allowed commands |
-| [scripts/cover.ps1](scripts/cover.ps1) | builds `docs/cover.png` (README's first picture) from the photos in `examples/` |
+| [scripts/cover.ps1](scripts/cover.ps1) | builds `docs/cover.png` (README's first picture, card image on the plugin list) |
 
 ## Inspiration
 

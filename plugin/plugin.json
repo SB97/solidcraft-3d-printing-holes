@@ -1,8 +1,8 @@
 {
   "id": "solidcraft-3d-printing-holes",
   "name": "3D Printing Holes",
-  "version": "0.2.2",
-  "description": "Holes made for 3D printing. Teardrop: sketch circles get a small tip so horizontal holes do not sag. Sacrificial Bridges: slot and square layers above a counterbore printed upside down carry the hole. Nothing selected: an example.",
+  "version": "0.3.0",
+  "description": "Holes that print without supports: Teardrop for horizontal holes, Sacrificial Bridges for counterbores printed upside down. Both stay parametric; with nothing selected each builds an example.",
   "capabilities": [
     "commands@0.1"
   ],
