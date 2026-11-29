@@ -1,3 +1,4 @@
 target/
 dist/
 *.sc.bak
+examples/*.bak

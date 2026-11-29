@@ -1,6 +1,21 @@
 # 3D Printing Holes – SolidCraft plugin
 
-Holes that print well: **Teardrop** for horizontal holes, **Sacrificial Bridges** for holes above a counterbore or nut trap printed upside down.
+Holes that print without supports. Two tools, one for each hole that FDM printers get wrong:
+
+![Teardrop: horizontal holes get a small tip at the top. Sacrificial Bridges: the same counterbore printed upside down, without bridges (spaghetti) and with them (clean)](docs/cover.png)
+
+| | **Teardrop** | **Sacrificial Bridges** |
+|---|---|---|
+| **Use it when** | the hole's axis is **horizontal** (lies parallel to the print bed) | the hole is **vertical** and starts in the **ceiling of a recess that opens towards the bed** (counterbore or nut trap printed upside down) |
+| **Problem** | the top of the hole is a flat overhang and sags | the hole's first perimeter is printed over thin air and turns into spaghetti |
+| **Fix** | the circle gets a small tip pointing up, so the top is two short slopes | two or three thin layers above the floor of the recess: a slot, then a square (optionally an octagon); each layer only bridges in straight lines |
+| **Select** | sketch circle(s) | the flat floor of the recess |
+| **Result** | constrained sketch geometry, follows the circle's parameter | cut features, follow the hole and recess parameters |
+
+Both are in **Plugins › 3D Printing Holes** and in the ribbon under **Model › Plugins**.
+Run one with nothing selected in an empty design and it builds an example. [Install](#install)
+
+## Teardrop
 
 ![Default teardrop with a tip 2.5 % of the diameter above the circle (left) and a classic 45° teardrop (right); the arrow is the print direction](docs/teardrop.png)
 
@@ -9,7 +24,7 @@ The teardrop replaces that ceiling with two tangent flanks that meet in a small 
 By default the tip sits only **2.5 % of the diameter** above the circle. That is enough to make up for
 the sag, and the hole stays practically round. The classic 45° teardrop is still available.
 
-## Usage
+### Usage
 
 ![Select a circle, run Teardrop, cut the hole, change the radius parameter](docs/usage.gif)
 
@@ -75,7 +90,7 @@ It is best to convert the circle before extruding.
 
 ## Sacrificial Bridges
 
-![Bridge steps above a counterbore, seen from below: a slot across the recess, a square, an octagon, then the hole (steps exaggerated to 0.8 mm)](docs/bridges.png)
+![The test block from the photos below, seen from below: counterbore Ø20, hole Ø10, a slot along X across the recess, then a square, each step 0.4 mm (the default settings)](docs/bridges.png)
 
 A counterbore or nut trap that opens towards the print bed has a ceiling: the floor of the recess.
 The small hole starts in that ceiling, so its first round perimeter would be printed over thin air.
@@ -84,6 +99,17 @@ Sacrificial bridges add a few thin steps above the floor so that every layer onl
 1. **Slot** (one step deep): as wide as the hole, across the whole recess. The material on both sides bridges the recess.
 2. **Square** (two steps deep): the hole's diameter on each side, turned 90° to the slot. Its sides bridge across the slot.
 3. **Octagon** (three steps deep, optional): for large holes, so the hole starts on an octagon instead of a square.
+
+The steps are cut into the material above the floor, so nothing has to be removed after printing: the hole is open as soon as the part leaves the bed.
+
+Test print: the same block printed with the recess facing the bed, seen from below. Without bridges the hole's perimeter
+is printed in mid-air; with them every layer rests on straight lines of the layer below:
+
+| Without bridges | With Sacrificial Bridges |
+|---|---|
+| ![Counterbore printed upside down without bridges: loose loops and strings around the hole](examples/example_sacrificial-bridges_reference.jpg) | ![The same counterbore with sacrificial bridges: straight bridge lines, a slot and a square, clean round hole](examples/example_sacrificial-bridges.jpg) |
+
+The test block is in [examples/](examples/): `sacrificial-bridges.sc` (SolidCraft design) and `sacrificial-bridges.3mf`.
 
 ### Usage
 
@@ -164,6 +190,7 @@ Pushing a tag `v*` (e.g. `v0.1.0`) builds the zip on GitHub Actions and attaches
 | [src/lib.rs](src/lib.rs) | entry dispatch and WIT bindings (`craft:plugin@0.1.0`) |
 | [wit/plugin.wit](wit/plugin.wit) | pinned copy of the SolidCraft plugin WIT |
 | [plugin/plugin.json](plugin/plugin.json) | manifest: entries, input schemas, allowed commands |
+| [scripts/cover.ps1](scripts/cover.ps1) | builds `docs/cover.png` (README's first picture) from the photos in `examples/` |
 
 ## Inspiration
 
