@@ -29,7 +29,10 @@ $zip = Join-Path $root 'dist\solidcraft-3d-printing-holes.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }
 # Not Compress-Archive: Windows PowerShell 5.1 writes backslashes into entry names, which
 # plugin.install refuses. Windows' own bsdtar writes a standard zip with forward slashes.
-& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C (Join-Path $root 'dist') 'solidcraft-3d-printing-holes'
+# Only the package files: scripts/precheck.ps1 puts the test cases into the folder's tests/, which
+# stay out of the zip.
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C (Join-Path $root 'dist') `
+    'solidcraft-3d-printing-holes/plugin.json' 'solidcraft-3d-printing-holes/plugin.wasm'
 if ($LASTEXITCODE -ne 0) { throw "zip failed" }
 
 "Imports of the component:"

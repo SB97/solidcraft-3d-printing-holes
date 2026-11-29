@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "Third step (octagon).", "design": "counterbore.sc", "params": {"faces": [[2.475, 0, 3.3]], "third_step": true}, "expect": {"model": {"body_count": 1, "bodies": [{"closed": true, "volume_mm3": 3823.687133922952}]}}}

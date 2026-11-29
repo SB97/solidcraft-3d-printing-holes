@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Horizontal XY sketch with the warning off.", "design": "flat.sc", "params": {"sketch": "Hole", "circles": ["c1"], "warn_horizontal": false}, "expect": {"reply": {"result": {"converted": [{"radius": 3, "warnings": []}]}}}}

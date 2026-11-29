@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Override: classic 45 deg teardrop as an expression in d.", "design": "wall.sc", "params": {"sketch": "Hole", "circles": ["c1"], "tip_height": "d*sqrt(2)/2"}, "expect": {"reply": {"result": {"converted": [{"radius": 4}]}}}}

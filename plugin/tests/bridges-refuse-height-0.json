@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "bridge_height 0 is refused.", "design": "counterbore.sc", "params": {"faces": [[2.475, 0, 3.3]], "bridge_height": "0 mm"}, "expect": {"error": "invalid_input", "message": "more than 0"}}

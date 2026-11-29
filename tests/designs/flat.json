@@ -1,0 +1,6 @@
+{"commands": [
+  {"command": "sketch.create", "params": {"plane": "XY", "name": "Hole"}},
+  {"command": "sketch.circle.center", "params": {"center": [0, 0], "radius": 3}},
+  {"command": "sketch.dimension", "params": {"entities": ["c1"], "type": "radius", "value": 3}},
+  {"command": "sketch.finish", "params": {}}
+]}

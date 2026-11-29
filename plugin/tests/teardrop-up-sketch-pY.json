@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Tip direction sketch +Y.", "design": "wall.sc", "params": {"sketch": "Hole", "circles": ["c1"], "up": "sketch +Y"}, "expect": {"reply": {"result": {"converted": [{"radius": 4}]}}}}

@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Apply to all with no sketch open is refused with a clear reason.", "design": "wall.sc", "params": {"apply_to_all": true}, "expect": {"error": "invalid_input", "message": "open a sketch"}}

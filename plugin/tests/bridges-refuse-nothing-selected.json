@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "A design with bodies and nothing selected is refused.", "design": "counterbore.sc", "params": {}, "expect": {"error": "invalid_input", "message": "nothing is selected"}}

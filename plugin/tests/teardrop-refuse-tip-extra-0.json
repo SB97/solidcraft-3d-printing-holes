@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "tip_extra_d 0 is refused.", "design": "wall.sc", "params": {"sketch": "Hole", "circles": ["c1"], "tip_extra_d": 0}, "expect": {"error": "invalid_input", "message": "tip_extra_d"}}

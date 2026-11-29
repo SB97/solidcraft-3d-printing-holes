@@ -15,7 +15,10 @@ Windows only. `rust-toolchain.toml` pins `stable-x86_64-pc-windows-gnu` plus the
 cargo test                          # native unit tests (geometry + param parsing)
 cargo test height_override          # run a single test by name
 node tests/e2e/run.mjs              # e2e against headless solidcraft-cli; run build.ps1 first
+.\scripts\precheck.ps1              # before a release: all of the above plus what the plugin list's quality check tests
 ```
+
+`precheck.ps1` follows the six points of tharje.github.io/solidcraft-plugins/quality/ (newest SolidCraft, `plugin check` on folder and zip, `plugin test --require-cases`, closed bodies, run times, permissions, allowlist vs. the commands used in `src`, licence/README/topic/issues, version and tag). The `plugin test` cases are `plugin/tests/*.json` (one case per file: `entry`, `params`, `design`, `expect.reply`/`model`/`error`/`message`). The designs they run on are not committed: `precheck` saves them fresh from the command scripts in `tests/designs/` into `dist/<pkg>/tests/`. `build.ps1` zips only `plugin.json` and `plugin.wasm`, so the tests stay out of the zip. The CLI has no selection, so teardrop cases use the script-only `sketch`/`circles` and bridge cases use `faces`. Add a case for each new option.
 
 The e2e test uses `C:/Program Files/SolidCraft/solidcraft-cli.exe` by default; set `SOLIDCRAFT_CLI` to point it at another CLI. It runs JSON command scripts through `solidcraft-cli run`. For each scenario it checks that the sketch ends at dof 0, where the up-line tip lands in world coordinates, and that the volume after a cut matches the analytic teardrop area. It then changes the `hole_r` parameter and checks the volume again, which shows that the shape follows the parameter without re-running the plugin.
 

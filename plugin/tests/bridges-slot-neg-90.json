@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "Slot at -90 deg.", "design": "counterbore.sc", "params": {"faces": [[2.475, 0, 3.3]], "slot_angle": -90}, "expect": {"model": {"body_count": 1, "bodies": [{"closed": true, "volume_mm3": 3823.8860998402283}]}}}

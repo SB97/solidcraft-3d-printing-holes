@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "Thick steps 1.5 mm with octagon.", "design": "counterbore.sc", "params": {"faces": [[2.475, 0, 3.3]], "bridge_height": "1.5 mm", "third_step": true}, "expect": {"model": {"body_count": 1, "bodies": [{"closed": true, "volume_mm3": 3807.2474452897286}]}}}

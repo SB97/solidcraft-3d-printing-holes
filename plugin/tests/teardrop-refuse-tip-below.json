@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "A tip inside the circle is refused.", "design": "wall.sc", "params": {"sketch": "Hole", "circles": ["c1"], "tip_height": "0.9*r"}, "expect": {"error": "any", "message": "tip must lie above"}}

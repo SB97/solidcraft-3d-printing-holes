@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Empty design, nothing selected, params {} (the plugin list nightly run): draws an example hole.", "params": {}, "expect": {"reply": {"result": {"example": true}}}}

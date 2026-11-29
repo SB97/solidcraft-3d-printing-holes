@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "One-layer steps, 0.2 mm.", "design": "counterbore.sc", "params": {"faces": [[2.475, 0, 3.3]], "bridge_height": "0.2 mm"}, "expect": {"model": {"body_count": 1, "bodies": [{"closed": true, "volume_mm3": 3826.77565117854}]}}}

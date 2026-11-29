@@ -1,0 +1,1 @@
+{"entry": "teardrop", "description": "Huge tip, 100 % of the diameter.", "design": "wall.sc", "params": {"sketch": "Hole", "circles": ["c1"], "tip_extra_d": 100}, "expect": {"reply": {"result": {"converted": [{"radius": 4}]}}}}

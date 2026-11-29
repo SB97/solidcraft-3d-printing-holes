@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "A side face with no hole is refused.", "design": "counterbore.sc", "params": {"faces": [[10, 0, 5]]}, "expect": {"error": "invalid_input", "message": "no hole"}}

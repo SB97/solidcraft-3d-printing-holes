@@ -1,0 +1,1 @@
+{"entry": "sacrificial-bridges", "description": "Empty design, params {} (the plugin list nightly run): builds an example block.", "params": {}, "expect": {"model": {"body_count": 1, "bodies": [{"closed": true, "volume_mm3": 3823.8860998402283}]}}}
